@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'pages/home_page.dart';
+import 'pages/splash.dart';
 
 void main() {
   sqfliteFfiInit();
@@ -22,7 +22,7 @@ class MeuApp extends StatelessWidget {
         colorSchemeSeed: Colors.blue,
         useMaterial3: true,
       ),
-      home: const HomePage(),
+      home: const Splash(),
     );
   }
 }

@@ -33,31 +33,42 @@ class ClimaService {
 
     final response = await http.get(url);
 
-    if (response.statusCode == 200) {
-      final dados = jsonDecode(response.body);
-
-      if (dados['results'] == null || dados['results'].isEmpty) {
-        throw Exception('Cidade não encontrada');
-      }
-
-      final resultados = dados['results'] as List;
-
-      final estadoDigitado = removerAcentos(estado);
-
-      final cidadeFiltrada = resultados.firstWhere(
-        (item) {
-          final pais = removerAcentos(item['country']?.toString() ?? '');
-          final admin1 = removerAcentos(item['admin1']?.toString() ?? '');
-
-          return pais == 'brasil' && admin1.contains(estadoDigitado);
-        },
-        orElse: () => throw Exception('Cidade não encontrada nesse estado'),
-      );
-
-      return cidadeFiltrada;
-    } else {
+    if (response.statusCode != 200) {
       throw Exception('Erro ao buscar cidade');
     }
+
+    final dados = jsonDecode(response.body);
+
+    if (dados['results'] == null || dados['results'].isEmpty) {
+      throw Exception('Cidade não encontrada');
+    }
+
+    final resultados = dados['results'] as List;
+
+    final estadoDigitado = removerAcentos(estado);
+
+    final cidadesBrasil = resultados.where((item) {
+      final pais = removerAcentos(item['country']?.toString() ?? '');
+      return pais == 'brasil' || pais == 'brazil';
+    }).toList();
+
+    final cidadeFiltrada = cidadesBrasil.where((item) {
+      final admin1 = removerAcentos(item['admin1']?.toString() ?? '');
+      final admin2 = removerAcentos(item['admin2']?.toString() ?? '');
+
+      return admin1.contains(estadoDigitado) ||
+          admin2.contains(estadoDigitado);
+    }).toList();
+
+    if (cidadeFiltrada.isNotEmpty) {
+      return cidadeFiltrada.first;
+    }
+
+    if (cidadesBrasil.isNotEmpty) {
+      return cidadesBrasil.first;
+    }
+
+    return resultados.first;
   }
 
   Future<Map<String, dynamic>> buscarClima(
